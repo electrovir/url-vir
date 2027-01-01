@@ -430,6 +430,60 @@ describe(buildUrl.name, () => {
             },
         },
         {
+            it: 'adds only a username',
+            inputs: [
+                'https://example.com/p',
+                {
+                    username: 'user',
+                },
+            ],
+            expect: {
+                ...emptyUrlParts,
+                fullPath: '/p',
+                pathname: '/p',
+                paths: [
+                    'p',
+                ],
+                protocol: 'https',
+                username: 'user',
+                hostname: 'example.com',
+                domains: [
+                    'example',
+                    'com',
+                ],
+                origin: 'https://example.com',
+                host: 'example.com',
+                href: 'https://user@example.com/p',
+            },
+        },
+        {
+            it: 'adds only a password',
+            inputs: [
+                'https://example.com/p',
+                {
+                    password: 'pw',
+                },
+            ],
+            expect: {
+                ...emptyUrlParts,
+                fullPath: '/p',
+                pathname: '/p',
+                paths: [
+                    'p',
+                ],
+                protocol: 'https',
+                password: 'pw',
+                hostname: 'example.com',
+                domains: [
+                    'example',
+                    'com',
+                ],
+                origin: 'https://example.com',
+                host: 'example.com',
+                href: 'https://:pw@example.com/p',
+            },
+        },
+        {
             it: 'works with IPv6 and password',
             inputs: [
                 'https://user:pass@[::1]:3000',

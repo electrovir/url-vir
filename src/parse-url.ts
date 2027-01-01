@@ -39,8 +39,9 @@ export function createHref({
 >): string {
     return [
         protocol ? protocol + '://' : '',
-        username ? encodeURIComponent(username) + ':' : '',
-        password ? encodeURIComponent(password) + '@' : '',
+        encodeURIComponent(username),
+        password ? ':' + encodeURIComponent(password) : '',
+        username || password ? '@' : '',
         createHost({
             hostname,
             port,
@@ -280,18 +281,18 @@ export function parseUrl(
      */
     const loginEndIndex = authority.lastIndexOf('@');
     const hasLogin = loginEndIndex !== -1;
-    const login = hasLogin ? withoutProtocol.slice(0, authorityOffset + loginEndIndex) : '';
+    const login = hasLogin ? authority.slice(0, loginEndIndex) : '';
     const withoutLogin = hasLogin
         ? withoutProtocol.slice(authorityOffset + loginEndIndex + 1)
         : withoutProtocol;
-    const [
-        rawPassword,
-        ...rawUsernameParts
-    ] = hasLogin ? login.split(':').reverse() : [];
+    /** The password starts after the _first_ `:`, so it may itself contain more colons. */
+    const passwordSeparatorIndex = login.indexOf(':');
     const username = decodeURIComponent(
-        rawUsernameParts.toReversed().join('').replace(/[/:]/g, '') || '',
+        passwordSeparatorIndex === -1 ? login : login.slice(0, passwordSeparatorIndex),
     );
-    const password = decodeURIComponent(rawPassword?.replace(/[/:]/g, '') || '');
+    const password = decodeURIComponent(
+        passwordSeparatorIndex === -1 ? '' : login.slice(passwordSeparatorIndex + 1),
+    );
 
     const hostAndPort = withoutLogin.replace(/\/.*/s, '');
     const maybePort = splitIncludeSplit(hostAndPort, ':', {

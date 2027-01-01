@@ -267,9 +267,11 @@ describe(parseUrl.name, () => {
             ],
             expect: {
                 ...mockUrlParts,
-                href: 'user:pass@example.com:8765/path/1/2?hello=there&why#time-to-go',
+                href: ':user%3Apass@example.com:8765/path/1/2?hello=there&why#time-to-go',
                 origin: 'example.com:8765',
                 protocol: '',
+                username: '',
+                password: 'user:pass',
             },
         },
 
@@ -642,6 +644,27 @@ describe(parseUrl.name, () => {
             },
         },
         {
+            it: 'splits userinfo at the first colon',
+            inputs: [
+                'https://user:pa:ss@example.com/',
+            ],
+            expect: {
+                ...emptyUrlParts,
+                fullPath: '/',
+                host: 'example.com',
+                hostname: 'example.com',
+                domains: [
+                    'example',
+                    'com',
+                ],
+                href: 'https://user:pa%3Ass@example.com/',
+                origin: 'https://example.com',
+                password: 'pa:ss',
+                protocol: 'https',
+                username: 'user',
+            },
+        },
+        {
             it: 'detects an uppercase special scheme',
             inputs: [
                 String.raw`HTTPS:\\evil.test\@vendor.com`,
@@ -967,6 +990,8 @@ describe('parseUrl resolves the same host as the browser', () => {
             'https://[::1]:3000/x/https://vendor.com',
             'https://vendor.com/@evil.com/path',
             'https://vendor.com:8080@evil.com/path',
+            'https://user@example.com/p',
+            'https://:pw@example.com/p',
             String.raw` https:\\evil.test\@vendor.com`,
             String.raw` https://vendor.com\@evil.com/p`,
             'https\t:\\\\evil.test\\@vendor.com',
@@ -1068,6 +1093,34 @@ describe(createHref.name, () => {
                 username: '',
             },
             expect: 'https://example.com:8765/path/1/2?hello=there#hello',
+        },
+        {
+            it: 'handles username without password',
+            input: {
+                hash: '',
+                hostname: 'example.com',
+                port: '',
+                password: '',
+                pathname: '/p',
+                protocol: 'https',
+                search: '',
+                username: 'user',
+            },
+            expect: 'https://user@example.com/p',
+        },
+        {
+            it: 'handles password without username',
+            input: {
+                hash: '',
+                hostname: 'example.com',
+                port: '',
+                password: 'pw',
+                pathname: '/p',
+                protocol: 'https',
+                search: '',
+                username: '',
+            },
+            expect: 'https://:pw@example.com/p',
         },
         {
             it: 'omits missing protocol',
