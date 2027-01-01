@@ -258,20 +258,33 @@ export function parseUrl(
     const cleanedWithoutSearch = specialSchemes.includes(leadingScheme)
         ? withoutSearch
               .replace(/\\/g, '/')
-              .replace(/^([^:]+):\/*/, leadingScheme === 'file' ? '$&' : '$1://')
-        : withoutSearch;
-    const protocol = cleanedWithoutSearch.includes('://')
-        ? cleanedWithoutSearch.replace(/:\/\/.*$/s, '')
-        : '';
+              /** A `file` url with fewer than two slashes has an empty host: `file:/etc` is `file:///etc`. */
+              .replace(
+                  leadingScheme === 'file' ? /^([^:]+):(?!\/\/)\/?/ : /^([^:]+):\/*/,
+                  leadingScheme === 'file' ? '$1:///' : '$1://',
+              )
+        : /**
+           * Browsers also read backslashes as slashes in protocol-relative input, so `//evil.com\@a.com`
+           * goes to `evil.com`. Normalizing them keeps it parsing as a path instead of reporting `a.com`
+           * as the host.
+           */
+          /^[\\/]{2}/.test(withoutSearch)
+          ? withoutSearch.replace(/\\/g, '/')
+          : withoutSearch;
+    /**
+     * A scheme never contains `/`, so a `://` later in the path (`//evil.com/x://a.com`) is not a
+     * scheme separator.
+     */
+    const protocol = cleanedWithoutSearch.match(/^([^/]*):\/\//)?.[1] || '';
     const withoutProtocol = cleanedWithoutSearch
         /**
-         * Strip only up to the _first_ `://` (note the lazy `.*?`). A browser resolves the host from
-         * the first `://`, so a URL with another `://` embedded in its path (e.g.
-         * `https://evil.com/x/https://vendor.com`) navigates to `evil.com`, not the trailing host. A
-         * greedy `.*` here would strip up to the last `://` and resolve the wrong host, which would let
-         * an off-host link slip past a hostname allow-list.
+         * Strip only the scheme's `://`. A browser resolves the host from the first `://`, so a URL
+         * with another `://` embedded in its path (e.g. `https://evil.com/x/https://vendor.com`)
+         * navigates to `evil.com`, not the trailing host. A greedy `.*` here would strip up to the last
+         * `://` and resolve the wrong host, which would let an off-host link slip past a hostname
+         * allow-list.
          */
-        .replace(/^.*?:\/\//, '')
+        .replace(/^[^/]*:\/\//, '')
         /**
          * Collapse every run of consecutive slashes to a single slash. This normalizes away empty path
          * segments (so `paths` never contains `''`) and keeps protocol-relative input
@@ -283,7 +296,11 @@ export function parseUrl(
      * `/`. An `@` later in the path (e.g. `https://host.com/@handle`) is path content, not a login
      * separator, so it must not shift which host is resolved.
      */
-    const authorityOffset = withoutProtocol.length - withoutProtocol.replace(/^\/*/, '').length;
+    /** In a `file` url, a third leading slash means an empty host, so the path can't hold a login. */
+    const authorityOffset =
+        leadingScheme === 'file'
+            ? 0
+            : withoutProtocol.length - withoutProtocol.replace(/^\/*/, '').length;
     const authority = withoutProtocol.slice(authorityOffset).replace(/\/.*/s, '');
     /**
      * Split userinfo from the host at the _last_ `@` in the authority, matching the WHATWG

@@ -453,6 +453,73 @@ describe(parseUrl.name, () => {
             },
         },
         {
+            it: 'keeps an @ in the path of a file url with an empty host',
+            inputs: [
+                'file:///@a.com',
+            ],
+            expect: {
+                ...emptyUrlParts,
+                protocol: 'file',
+                origin: 'file',
+                href: 'file:///@a.com',
+                pathname: '/@a.com',
+                paths: [
+                    '@a.com',
+                ],
+                fullPath: '/@a.com',
+            },
+        },
+        {
+            it: 'gives a file url without slashes an empty host',
+            inputs: [
+                'file:@a.com',
+            ],
+            expect: {
+                ...emptyUrlParts,
+                protocol: 'file',
+                origin: 'file',
+                href: 'file:///@a.com',
+                pathname: '/@a.com',
+                paths: [
+                    '@a.com',
+                ],
+                fullPath: '/@a.com',
+            },
+        },
+        {
+            it: 'keeps protocol-relative input with backslashes as a path',
+            inputs: [
+                '//evil.com\\@a.com',
+            ],
+            expect: {
+                ...emptyUrlParts,
+                href: '/evil.com/@a.com',
+                pathname: '/evil.com/@a.com',
+                paths: [
+                    'evil.com',
+                    '@a.com',
+                ],
+                fullPath: '/evil.com/@a.com',
+            },
+        },
+        {
+            it: 'ignores a scheme separator later in a protocol-relative path',
+            inputs: [
+                '//evil.com/x://a.com',
+            ],
+            expect: {
+                ...emptyUrlParts,
+                href: '/evil.com/x:/a.com',
+                pathname: '/evil.com/x:/a.com',
+                paths: [
+                    'evil.com',
+                    'x:',
+                    'a.com',
+                ],
+                fullPath: '/evil.com/x:/a.com',
+            },
+        },
+        {
             it: 'uses the first port when two different ports are stacked',
             inputs: [
                 'postgresql://example.com:5432:6000/db',
