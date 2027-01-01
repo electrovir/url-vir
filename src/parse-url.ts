@@ -200,12 +200,15 @@ export function parseUrl(
     const urlString = check.isString(url)
         ? removePrefix({
               /**
-               * Browsers strip leading C0 control characters and spaces, and every tab and newline,
-               * before parsing. Without this, `' https:\\evil.test\@vendor.com'` would hide its scheme
-               * and report `vendor.com` while the browser resolves `evil.test`.
+               * Browsers strip leading and trailing C0 control characters and spaces, and every tab and
+               * newline, before parsing. Without this, `' https:\\evil.test\@vendor.com'` would hide its
+               * scheme and report `vendor.com` while the browser resolves `evil.test`. The lookbehind
+               * keeps the trailing match linear on long runs of interior spaces.
                */
-              // eslint-disable-next-line no-control-regex
-              value: url.replace(/^[\u0000- ]+/, '').replace(/[\t\n\r]/g, ''),
+              value: url
+                  // eslint-disable-next-line no-control-regex
+                  .replace(/^[\u0000- ]+|(?<![\u0000- ])[\u0000- ]+$/g, '')
+                  .replace(/[\t\n\r]/g, ''),
               prefix: '.',
           })
         : url.toString();

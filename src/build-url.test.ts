@@ -601,4 +601,11 @@ describe(buildUrl.name, () => {
             },
         );
     });
+
+    it('merges a relative path with leading spaces', () => {
+        assert.deepEquals(
+            buildUrl('example.com/path?something=hi', ' ./relative-path'),
+            buildUrl('example.com/path?something=hi', './relative-path'),
+        );
+    });
 });

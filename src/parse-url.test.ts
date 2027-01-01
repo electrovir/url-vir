@@ -997,6 +997,8 @@ describe('parseUrl resolves the same host as the browser', () => {
             'https\t:\\\\evil.test\\@vendor.com',
             'https:\n\\\\evil.test\\@vendor.com',
             '\u0000https://evil.test\\@vendor.com',
+            'https://evil.com ',
+            'https://evil.com:8080/p?q=1#h\u000b',
             'https://evil.test/\n@api.vendor.com',
             'https://evil.test/\u2028@api.vendor.com',
             String.raw`https://vendor.com\@evil.com/path`,

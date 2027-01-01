@@ -154,7 +154,9 @@ export function buildUrl(
         ? baseUrlOrOverride
         : (overrideOrOptions as Exclude<typeof overrideOrOptions, UrlOptions>);
 
-    const isRelative = check.isString(rawOverride) && rawOverride.startsWith('.');
+    /** `parseUrl` skips leading C0 control characters and spaces, so the check must too. */
+    // eslint-disable-next-line no-control-regex
+    const isRelative = check.isString(rawOverride) && /^[\u0000- ]*\./.test(rawOverride);
 
     const override: ReadonlyDeep<UrlOverrides> =
         check.isString(rawOverride) || check.instanceOf(rawOverride, URL)
