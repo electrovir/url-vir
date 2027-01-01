@@ -615,6 +615,164 @@ describe(parseUrl.name, () => {
             },
         },
         {
+            /**
+             * A browser resolves this to `evil.test`: the backslashes after `https:` act as the
+             * `//` separator even though the raw string never contains `://`.
+             */
+            it: 'detects a special scheme followed by backslashes',
+            inputs: [
+                String.raw`https:\\evil.test\@vendor.com`,
+            ],
+            expect: {
+                ...emptyUrlParts,
+                fullPath: '/@vendor.com',
+                host: 'evil.test',
+                hostname: 'evil.test',
+                domains: [
+                    'evil',
+                    'test',
+                ],
+                href: 'https://evil.test/@vendor.com',
+                origin: 'https://evil.test',
+                pathname: '/@vendor.com',
+                paths: [
+                    '@vendor.com',
+                ],
+                protocol: 'https',
+            },
+        },
+        {
+            it: 'detects an uppercase special scheme',
+            inputs: [
+                String.raw`HTTPS:\\evil.test\@vendor.com`,
+            ],
+            expect: {
+                ...emptyUrlParts,
+                fullPath: '/@vendor.com',
+                host: 'evil.test',
+                hostname: 'evil.test',
+                domains: [
+                    'evil',
+                    'test',
+                ],
+                href: 'HTTPS://evil.test/@vendor.com',
+                origin: 'HTTPS://evil.test',
+                pathname: '/@vendor.com',
+                paths: [
+                    '@vendor.com',
+                ],
+                protocol: 'HTTPS',
+            },
+        },
+        {
+            it: 'keeps backslashes in the userinfo of a non-special scheme',
+            inputs: [
+                String.raw`foo://a.com\@b.com/x`,
+            ],
+            expect: {
+                ...emptyUrlParts,
+                fullPath: '/x',
+                host: 'b.com',
+                hostname: 'b.com',
+                domains: [
+                    'b',
+                    'com',
+                ],
+                href: 'foo://a.com%5C@b.com/x',
+                origin: 'foo://b.com',
+                pathname: '/x',
+                paths: [
+                    'x',
+                ],
+                protocol: 'foo',
+                username: 'a.com\\',
+            },
+        },
+        {
+            it: 'keeps backslashes in the search and hash',
+            inputs: [
+                String.raw`https://a.com/?q=\x#\y`,
+            ],
+            expect: {
+                ...emptyUrlParts,
+                fullPath: String.raw`/?q=\x#\y`,
+                host: 'a.com',
+                hostname: 'a.com',
+                domains: [
+                    'a',
+                    'com',
+                ],
+                href: String.raw`https://a.com/?q=\x#\y`,
+                origin: 'https://a.com',
+                protocol: 'https',
+                search: String.raw`?q=\x`,
+                searchParams: {
+                    q: [
+                        String.raw`\x`,
+                    ],
+                },
+                hash: String.raw`#\y`,
+            },
+        },
+        {
+            it: 'reads the host of a file url with backslashes',
+            inputs: [
+                String.raw`file:\\server\share`,
+            ],
+            expect: {
+                ...emptyUrlParts,
+                fullPath: '/share',
+                host: 'server',
+                hostname: 'server',
+                domains: [
+                    'server',
+                ],
+                href: 'file://server/share',
+                origin: 'file://server',
+                pathname: '/share',
+                paths: [
+                    'share',
+                ],
+                protocol: 'file',
+            },
+        },
+        {
+            it: 'keeps the empty host of a file url',
+            inputs: [
+                'file:///etc/hosts',
+            ],
+            expect: {
+                ...emptyUrlParts,
+                fullPath: '/etc/hosts',
+                href: 'file:///etc/hosts',
+                origin: 'file',
+                pathname: '/etc/hosts',
+                paths: [
+                    'etc',
+                    'hosts',
+                ],
+                protocol: 'file',
+            },
+        },
+        {
+            it: 'keeps the empty host of a file url with backslashes',
+            inputs: [
+                String.raw`file:\\\etc\hosts`,
+            ],
+            expect: {
+                ...emptyUrlParts,
+                fullPath: '/etc/hosts',
+                href: 'file:///etc/hosts',
+                origin: 'file',
+                pathname: '/etc/hosts',
+                paths: [
+                    'etc',
+                    'hosts',
+                ],
+                protocol: 'file',
+            },
+        },
+        {
             /** Consecutive slashes in the path are normalized away, leaving no empty path segments. */
             it: 'collapses repeated slashes within the path',
             inputs: [
@@ -809,8 +967,19 @@ describe('parseUrl resolves the same host as the browser', () => {
             'https://[::1]:3000/x/https://vendor.com',
             'https://vendor.com/@evil.com/path',
             'https://vendor.com:8080@evil.com/path',
+            String.raw` https:\\evil.test\@vendor.com`,
+            String.raw` https://vendor.com\@evil.com/p`,
+            'https\t:\\\\evil.test\\@vendor.com',
+            'https:\n\\\\evil.test\\@vendor.com',
+            '\u0000https://evil.test\\@vendor.com',
+            'https://evil.test/\n@api.vendor.com',
+            'https://evil.test/\u2028@api.vendor.com',
             String.raw`https://vendor.com\@evil.com/path`,
             String.raw`https://a.com\b\c`,
+            String.raw`https:\\evil.test\@vendor.com`,
+            String.raw`https:\evil.test\@vendor.com`,
+            'https:evil.test/@vendor.com',
+            'https:///evil.test/@vendor.com',
             'https://a.com/x//y///z',
             'https://a.com//b',
             'https://example.com/search?q=a?b',

@@ -189,7 +189,13 @@ export function parseUrl(
 ): UrlParts {
     const urlString = check.isString(url)
         ? removePrefix({
-              value: url,
+              /**
+               * Browsers strip leading C0 control characters and spaces, and every tab and newline,
+               * before parsing. Without this, `' https:\\evil.test\@vendor.com'` would hide its
+               * scheme and report `vendor.com` while the browser resolves `evil.test`.
+               */
+              // eslint-disable-next-line no-control-regex
+              value: url.replace(/^[\u0000- ]+/, '').replace(/[\t\n\r]/g, ''),
               prefix: '.',
           })
         : url.toString();
@@ -224,16 +230,26 @@ export function parseUrl(
     const searchIndex = withoutHash.indexOf('?');
     const withoutSearch = searchIndex === -1 ? withoutHash : withoutHash.slice(0, searchIndex);
 
-    const protocol = withoutSearch.includes('://') ? withoutSearch.replace(/:\/\/.*$/, '') : '';
+    const leadingScheme = withoutSearch.match(/^([a-z][a-z\d+.-]*):/i)?.[1]?.toLowerCase() || '';
     /**
      * For a "special" scheme, browsers treat backslashes as forward slashes in the scheme,
      * authority, and path (the query and fragment, already removed above, are left alone). Matching
      * that prevents host confusion like `https://vendor.com\@evil.com` resolving to `evil.com`
      * instead of the browser's `vendor.com`.
+     *
+     * The scheme must be detected before looking for `://`: in `https:\\evil.test\@vendor.com` the
+     * separator only appears once backslashes are normalized. Browsers also accept any number of
+     * slashes (including none) after a special scheme other than `file`, so `https:evil.test` and
+     * `https:///evil.test` both resolve to `evil.test`.
      */
-    const cleanedWithoutSearch = specialSchemes.includes(protocol.toLowerCase())
-        ? withoutSearch.replace(/\\/g, '/')
+    const cleanedWithoutSearch = specialSchemes.includes(leadingScheme)
+        ? withoutSearch
+              .replace(/\\/g, '/')
+              .replace(/^([^:]+):\/*/, leadingScheme === 'file' ? '$&' : '$1://')
         : withoutSearch;
+    const protocol = cleanedWithoutSearch.includes('://')
+        ? cleanedWithoutSearch.replace(/:\/\/.*$/s, '')
+        : '';
     const withoutProtocol = cleanedWithoutSearch
         /**
          * Strip only up to the _first_ `://` (note the lazy `.*?`). A browser resolves the host
@@ -255,7 +271,7 @@ export function parseUrl(
      * separator, so it must not shift which host is resolved.
      */
     const authorityOffset = withoutProtocol.length - withoutProtocol.replace(/^\/*/, '').length;
-    const authority = withoutProtocol.slice(authorityOffset).replace(/\/.*/, '');
+    const authority = withoutProtocol.slice(authorityOffset).replace(/\/.*/s, '');
     /**
      * Split userinfo from the host at the _last_ `@` in the authority, matching the WHATWG
      * authority parser. Splitting at the first `@` instead would let
@@ -277,7 +293,7 @@ export function parseUrl(
     );
     const password = decodeURIComponent(rawPassword?.replace(/[/:]/g, '') || '');
 
-    const hostAndPort = withoutLogin.replace(/\/.*/, '');
+    const hostAndPort = withoutLogin.replace(/\/.*/s, '');
     const maybePort = splitIncludeSplit(hostAndPort, ':', {
         caseSensitive: true,
     }).toReversed();
