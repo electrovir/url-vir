@@ -10,6 +10,7 @@ import {
     type Primitive,
     type ReadonlyDeep,
     safeSplit,
+    type SelectFrom,
 } from '@augment-vir/common';
 import {defineShape, recordShape} from 'object-shape-tester';
 import {codeValue, codeValues, SearchParamStrategy, type UrlOptions} from './url-options.js';
@@ -51,7 +52,9 @@ export type SearchParamsInput = Record<string, MaybeArray<Exclude<Primitive, sym
 export function combineSearchParams(
     baseParams: Readonly<SearchParamsInput>,
     newParams: Readonly<SearchParamsInput>,
-    options?: Readonly<Pick<UrlOptions, 'searchParamStrategy' | 'encoding'>> | undefined,
+    options?:
+        | Readonly<SelectFrom<UrlOptions, {searchParamStrategy: true; encoding: true}>>
+        | undefined,
 ): SearchParams {
     const actualBaseParams: Record<
         string,
@@ -119,7 +122,7 @@ export function combineSearchParams(
  * ```
  */
 export function searchParamsToObject(
-    input: string | Readonly<Pick<URL, 'search'>> | URLSearchParams,
+    input: string | Readonly<SelectFrom<URL, {search: true}>> | URLSearchParams,
     options?: ReadonlyDeep<UrlOptions> | undefined,
 ): SearchParams {
     if (check.isString(input) && !input.includes('?')) {
@@ -155,9 +158,9 @@ export function searchParamsToObject(
 
     const paramEntries = searchString
         /**
-         * Drop empty segments so a lone `?`, leading/trailing `&`, or doubled `&&` doesn't produce
-         * a spurious empty-string key (matching how the browser's `URLSearchParams` ignores them).
-         * A segment like `=value` is not empty and is preserved as an empty-key param.
+         * Drop empty segments so a lone `?`, leading/trailing `&`, or doubled `&&` doesn't produce a
+         * spurious empty-string key (matching how the browser's `URLSearchParams` ignores them). A
+         * segment like `=value` is not empty and is preserved as an empty-key param.
          */
         .split('&')
         .filter((param) => param !== '')
@@ -314,7 +317,7 @@ function codeParamKeyValue({
 }: Readonly<{
     key: string;
     value: Primitive;
-    options: Readonly<Pick<UrlOptions, 'encoding'>> | undefined;
+    options: Readonly<SelectFrom<UrlOptions, {encoding: true}>> | undefined;
 }>): {key: string; value: string} {
     return {
         key: codeValue(key, options),

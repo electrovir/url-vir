@@ -142,7 +142,7 @@ export function buildUrl(
     const secondArgIsOptions =
         overrideOrOptions == undefined ||
         checkValidShape(overrideOrOptions, urlOptionsShape, {
-            allowExtraKeys: false,
+            preventExtraKeys: true,
         });
 
     const baseParts: Readonly<UrlParts> = secondArgIsOptions

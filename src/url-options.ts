@@ -1,4 +1,4 @@
-import {type Primitive} from '@augment-vir/common';
+import {type Primitive, type SelectFrom} from '@augment-vir/common';
 import {defineShape, enumShape, optionalShape, unionShape} from 'object-shape-tester';
 
 /**
@@ -73,7 +73,7 @@ export type UrlOptions = typeof urlOptionsShape.runtimeType;
  */
 export function codeValues(
     values: ReadonlyArray<Primitive>,
-    options: Readonly<Pick<UrlOptions, 'encoding'>> | undefined,
+    options: Readonly<SelectFrom<UrlOptions, {encoding: true}>> | undefined,
 ): string[] {
     return values
         .map((value) => {
@@ -93,7 +93,7 @@ export function codeValues(
  */
 export function codeValue(
     value: string,
-    options: Readonly<Pick<UrlOptions, 'encoding'>> | undefined,
+    options: Readonly<SelectFrom<UrlOptions, {encoding: true}>> | undefined,
 ): string {
     if (options?.encoding === UrlEncoding.Decode) {
         return decodeURIComponent(value);

@@ -1,5 +1,5 @@
 import {check} from '@augment-vir/assert';
-import {wrapInTry} from '@augment-vir/common';
+import {wrapInTry, type SelectFrom} from '@augment-vir/common';
 import {type UrlParts} from './url-parts.js';
 
 /**
@@ -9,7 +9,9 @@ import {type UrlParts} from './url-parts.js';
  *
  * @category Util
  */
-export function isValidUrl(input: string | URL | Readonly<Pick<UrlParts, 'href'>>): boolean {
+export function isValidUrl(
+    input: string | URL | Readonly<SelectFrom<UrlParts, {href: true}>>,
+): boolean {
     return !!toValidUrl(input);
 }
 
@@ -23,7 +25,7 @@ export function isValidUrl(input: string | URL | Readonly<Pick<UrlParts, 'href'>
  * @returns Url string if input can be parsed. Otherwise, `undefined`.
  */
 export function toValidUrl(
-    input: string | URL | Readonly<Pick<UrlParts, 'href'>>,
+    input: string | URL | Readonly<SelectFrom<UrlParts, {href: true}>>,
 ): string | undefined {
     if (input instanceof URL) {
         return input.href;

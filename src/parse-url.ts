@@ -1,7 +1,7 @@
 import {check} from '@augment-vir/assert';
-import {addPrefix, removePrefix, splitIncludeSplit} from '@augment-vir/common';
+import {addPrefix, removePrefix, splitIncludeSplit, type SelectFrom} from '@augment-vir/common';
 import {searchParamsToObject} from './search-params.js';
-import {type UrlOptions, codeValue} from './url-options.js';
+import {codeValue, type UrlOptions} from './url-options.js';
 import {type UrlParts} from './url-parts.js';
 
 /**
@@ -32,9 +32,18 @@ export function createHref({
     search,
     username,
 }: Readonly<
-    Pick<
+    SelectFrom<
         UrlParts,
-        'protocol' | 'username' | 'password' | 'hostname' | 'port' | 'hash' | 'pathname' | 'search'
+        {
+            protocol: true;
+            username: true;
+            password: true;
+            hostname: true;
+            port: true;
+            hash: true;
+            pathname: true;
+            search: true;
+        }
     >
 >): string {
     return [
@@ -59,7 +68,7 @@ export function createHref({
  *
  * @category Internal
  */
-export function createPaths({pathname}: Readonly<Pick<UrlParts, 'pathname'>>) {
+export function createPaths({pathname}: Readonly<SelectFrom<UrlParts, {pathname: true}>>) {
     const relativePath = removePrefix({
         value: pathname,
         prefix: '/',
@@ -76,7 +85,7 @@ export function createFullPath({
     hash,
     pathname,
     search,
-}: Readonly<Pick<UrlParts, 'hash' | 'pathname' | 'search'>>) {
+}: Readonly<SelectFrom<UrlParts, {hash: true; pathname: true; search: true}>>) {
     return [
         addPrefix({
             value: pathname,
@@ -105,7 +114,7 @@ export function createFullPath({
 export function createHost({
     hostname,
     port,
-}: Readonly<Pick<UrlParts, 'hostname' | 'port'>>): string {
+}: Readonly<SelectFrom<UrlParts, {hostname: true; port: true}>>): string {
     return [
         hostname,
         port ? ':' + port : '',
@@ -117,7 +126,7 @@ export function createHost({
  *
  * @category Internal
  */
-export function createDomains({hostname}: Readonly<Pick<UrlParts, 'hostname'>>) {
+export function createDomains({hostname}: Readonly<SelectFrom<UrlParts, {hostname: true}>>) {
     return hostname ? hostname.split('.') : [];
 }
 
@@ -130,7 +139,7 @@ export function createOrigin({
     hostname,
     port,
     protocol,
-}: Readonly<Pick<UrlParts, 'hostname' | 'port' | 'protocol'>>): string {
+}: Readonly<SelectFrom<UrlParts, {hostname: true; port: true; protocol: true}>>): string {
     return [
         protocol,
         createHost({
@@ -186,14 +195,14 @@ export function createOrigin({
  */
 export function parseUrl(
     url: string | URL,
-    options?: Readonly<Pick<UrlOptions, 'encoding'>> | undefined,
+    options?: Readonly<SelectFrom<UrlOptions, {encoding: true}>> | undefined,
 ): UrlParts {
     const urlString = check.isString(url)
         ? removePrefix({
               /**
                * Browsers strip leading C0 control characters and spaces, and every tab and newline,
-               * before parsing. Without this, `' https:\\evil.test\@vendor.com'` would hide its
-               * scheme and report `vendor.com` while the browser resolves `evil.test`.
+               * before parsing. Without this, `' https:\\evil.test\@vendor.com'` would hide its scheme
+               * and report `vendor.com` while the browser resolves `evil.test`.
                */
               // eslint-disable-next-line no-control-regex
               value: url.replace(/^[\u0000- ]+/, '').replace(/[\t\n\r]/g, ''),
@@ -253,16 +262,16 @@ export function parseUrl(
         : '';
     const withoutProtocol = cleanedWithoutSearch
         /**
-         * Strip only up to the _first_ `://` (note the lazy `.*?`). A browser resolves the host
-         * from the first `://`, so a URL with another `://` embedded in its path (e.g.
-         * `https://evil.com/x/https://vendor.com`) navigates to `evil.com`, not the trailing host.
-         * A greedy `.*` here would strip up to the last `://` and resolve the wrong host, which
-         * would let an off-host link slip past a hostname allow-list.
+         * Strip only up to the _first_ `://` (note the lazy `.*?`). A browser resolves the host from
+         * the first `://`, so a URL with another `://` embedded in its path (e.g.
+         * `https://evil.com/x/https://vendor.com`) navigates to `evil.com`, not the trailing host. A
+         * greedy `.*` here would strip up to the last `://` and resolve the wrong host, which would let
+         * an off-host link slip past a hostname allow-list.
          */
         .replace(/^.*?:\/\//, '')
         /**
-         * Collapse every run of consecutive slashes to a single slash. This normalizes away empty
-         * path segments (so `paths` never contains `''`) and keeps protocol-relative input
+         * Collapse every run of consecutive slashes to a single slash. This normalizes away empty path
+         * segments (so `paths` never contains `''`) and keeps protocol-relative input
          * (`//example.com/path`) parsing as a path.
          */
         .replace(/\/{2,}/g, '/');
@@ -314,14 +323,14 @@ export function parseUrl(
      * into the host string (e.g. `example.com:5432:5432`). Per the parser's contract, the first
      * port wins: strip it from the hostname and use it as the port instead.
      */
-    const embeddedPortMatch = rawHostname.endsWith(']')
-        ? undefined
-        : rawHostname.match(/^(?<host>.*):(?<port>\d+)$/);
-    const hostname = embeddedPortMatch?.groups?.host ?? rawHostname;
+    const embeddedPort = rawHostname.endsWith(']') ? '' : rawHostname.match(/:(\d+)$/)?.[1] || '';
+    const hostname = embeddedPort
+        ? rawHostname.slice(0, rawHostname.length - embeddedPort.length - 1)
+        : rawHostname;
     const domains = createDomains({
         hostname,
     });
-    const port = embeddedPortMatch?.groups?.port ?? trailingPort;
+    const port = embeddedPort || trailingPort;
     const withoutHost = withoutLogin.replace(/^[^/]*(\/|$)/, '$1');
 
     const pathname = codeValue(withoutHost.replace(/^[^/]*(?:\/|$)/, '/'), options);
