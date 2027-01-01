@@ -520,6 +520,45 @@ describe(parseUrl.name, () => {
             },
         },
         {
+            it: 'uses the first port when it is stacked after an empty host',
+            inputs: [
+                'https://:5432:80/',
+            ],
+            expect: {
+                ...emptyUrlParts,
+                protocol: 'https',
+                port: '5432',
+                host: ':5432',
+                origin: 'https://:5432',
+                href: 'https://:5432/',
+                fullPath: '/',
+            },
+        },
+        {
+            it: 'splits userinfo at the last @',
+            inputs: [
+                'https://a@vendor.com@evil.com/p',
+            ],
+            expect: {
+                ...emptyUrlParts,
+                protocol: 'https',
+                username: 'a@vendor.com',
+                host: 'evil.com',
+                hostname: 'evil.com',
+                domains: [
+                    'evil',
+                    'com',
+                ],
+                origin: 'https://evil.com',
+                href: 'https://a%40vendor.com@evil.com/p',
+                pathname: '/p',
+                paths: [
+                    'p',
+                ],
+                fullPath: '/p',
+            },
+        },
+        {
             it: 'uses the first port when two different ports are stacked',
             inputs: [
                 'postgresql://example.com:5432:6000/db',
@@ -1065,6 +1104,9 @@ describe('parseUrl resolves the same host as the browser', () => {
             'https:\n\\\\evil.test\\@vendor.com',
             '\u0000https://evil.test\\@vendor.com',
             'https://evil.com ',
+            String.raw`ftp:\\evil.test\@vendor.com`,
+            String.raw`ws:\\evil.test\@vendor.com`,
+            'wss:evil.test/@vendor.com',
             'https://evil.com:8080/p?q=1#h\u000b',
             'https://evil.test/\n@api.vendor.com',
             'https://evil.test/\u2028@api.vendor.com',

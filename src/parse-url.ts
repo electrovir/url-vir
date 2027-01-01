@@ -1,5 +1,12 @@
 import {check} from '@augment-vir/assert';
-import {addPrefix, removePrefix, splitIncludeSplit, type SelectFrom} from '@augment-vir/common';
+import {
+    addPrefix,
+    removePrefix,
+    removeSuffix,
+    safeSplit,
+    splitIncludeSplit,
+    type SelectFrom,
+} from '@augment-vir/common';
 import {searchParamsToObject} from './search-params.js';
 import {codeValue, type UrlOptions} from './url-options.js';
 import {type UrlParts} from './url-parts.js';
@@ -315,13 +322,15 @@ export function parseUrl(
         ? withoutProtocol.slice(authorityOffset + loginEndIndex + 1)
         : withoutProtocol;
     /** The password starts after the _first_ `:`, so it may itself contain more colons. */
-    const passwordSeparatorIndex = login.indexOf(':');
-    const username = decodeURIComponent(
-        passwordSeparatorIndex === -1 ? login : login.slice(0, passwordSeparatorIndex),
-    );
-    const password = decodeURIComponent(
-        passwordSeparatorIndex === -1 ? '' : login.slice(passwordSeparatorIndex + 1),
-    );
+    const [
+        rawUsername,
+        ...passwordParts
+    ] = safeSplit({
+        value: login,
+        splitter: ':',
+    });
+    const username = decodeURIComponent(rawUsername);
+    const password = decodeURIComponent(passwordParts.join(':'));
 
     const hostAndPort = withoutLogin.replace(/\/.*/s, '');
     const maybePort = splitIncludeSplit(hostAndPort, ':', {
@@ -335,7 +344,10 @@ export function parseUrl(
      * port itself.
      */
     const rawHostname = hasTrailingPort
-        ? hostAndPort.slice(0, hostAndPort.length - trailingPort.length - 1)
+        ? removeSuffix({
+              value: hostAndPort,
+              suffix: `:${trailingPort}`,
+          })
         : hostAndPort;
 
     /**
@@ -345,7 +357,10 @@ export function parseUrl(
      */
     const embeddedPort = rawHostname.endsWith(']') ? '' : rawHostname.match(/:(\d+)$/)?.[1] || '';
     const hostname = embeddedPort
-        ? rawHostname.slice(0, rawHostname.length - embeddedPort.length - 1)
+        ? removeSuffix({
+              value: rawHostname,
+              suffix: `:${embeddedPort}`,
+          })
         : rawHostname;
     const domains = createDomains({
         hostname,
